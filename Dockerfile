@@ -69,8 +69,6 @@ ENV PYTHONUNBUFFERED=1 \
     XAI_API_KEY="" \
     LANGCHAIN_API_KEY=""
 
-EXPOSE 3000
-
 COPY scripts /scripts
 RUN chmod +x /scripts/docker-entrypoint.sh
 

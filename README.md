@@ -4,7 +4,7 @@ Standalone DevPanel Docker template for [Nous Research Hermes Agent](https://git
 
 Published image: [`devpanel/hermes`](https://hub.docker.com/r/devpanel/hermes)
 
-The image extends `devpanel/nodejs:26-base` (Debian Bookworm, Node 26, user `www`, code-server on port 8080). Hermes Gateway and the Web UI start automatically as the container's main process on `PORT` (`3000`). You do not need to set `DP_APP_CMD`.
+The image extends `devpanel/nodejs:26-base` (Debian Bookworm, Node 26, user `www`, code-server on port 8080). Hermes Gateway and the Web UI start automatically as the container's main process on `$PORT` when that variable is set, or on `3000` if `PORT` is unset. The Dockerfile does not hard-code `EXPOSE`. You do not need to set `DP_APP_CMD`.
 
 ## Deploy on DevPanel
 
@@ -12,7 +12,7 @@ The image extends `devpanel/nodejs:26-base` (Debian Bookworm, Node 26, user `www
 2. Leave **App command** / `DP_APP_CMD` empty so the default entrypoint starts Hermes.
 3. Set at least one model provider key (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, or Nous Portal).
 4. Keep DevPanel's built-in `PASSWORD` set. The entrypoint uses it as Web UI Basic Auth so the gateway can bind `0.0.0.0`.
-5. Open the app URL. DevPanel terminates HTTPS in front of container port `3000`.
+5. Open the app URL. DevPanel terminates HTTPS in front of the container `$PORT` (default `3000`).
 
 On boot the entrypoint:
 
@@ -96,7 +96,7 @@ Self-hosted OIDC uses `HERMES_DASHBOARD_OIDC_ISSUER` and `HERMES_DASHBOARD_OIDC_
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PORT` | `3000` | Hermes Gateway + Web UI listen port. Do not override in the image. |
+| `PORT` | `3000` if unset | Hermes Gateway + Web UI listen port. Resolved at runtime; the image does not `EXPOSE` a fixed port. |
 | `HERMES_HOME` | `${APP_ROOT:-${WEB_ROOT}}/.hermes` | Persistent Hermes config, sessions, memory, and Web UI auth state. Falls back to `/var/www/html/.hermes` only if neither `$APP_ROOT` nor `$WEB_ROOT` is set. |
 | `DP_HOSTNAME` | unset | When set, `webapp.public_url` becomes `https://$DP_HOSTNAME`. |
 | `DP_APP_CMD` | unset | Optional override. When set, replaces the default Hermes process. |
@@ -127,6 +127,7 @@ Do not store long-lived state under `/opt/hermes`; that tree is the installed ap
 ```bash
 docker build -t devpanel/hermes:dev .
 docker run --rm -p 3000:3000 -p 8080:8080 \
+  -e PORT=3000 \
   -e PASSWORD=changeme \
   -e OPENAI_API_KEY="$OPENAI_API_KEY" \
   -e APP_ROOT=/data \
