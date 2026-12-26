@@ -116,6 +116,19 @@ Self-hosted OIDC uses `HERMES_DASHBOARD_OIDC_ISSUER` and `HERMES_DASHBOARD_OIDC_
 
 The image also ships `uv`, `ripgrep`, `ffmpeg`, OpenCode (`opencode`), Gemini CLI, Claude Code, Grok CLI, and the common AI SDKs.
 
+## Pinned package versions
+
+Main app and primary CLI packages are pinned with Dockerfile `ARG`s so each SemVer release is reproducible. Do not use floating `@latest` tags. Bump these pins together with [`VERSION`](VERSION) when cutting a new release.
+
+| ARG | Package | Pinned version |
+| --- | --- | --- |
+| `HERMES_VERSION` | Hermes Agent (git tag) | `v1.1.1` |
+| `OPENCODE_VERSION` | `opencode-ai` | `1.19.6` |
+| `CLAUDE_CODE_VERSION` | `@anthropic-ai/claude-code` | `2.1.358` |
+| `CODEX_VERSION` | `@openai/codex` | `0.180.0` |
+| `GEMINI_CLI_VERSION` | `@google/gemini-cli` | `0.74.1` |
+| `GROK_CLI_VERSION` | `@xai-official/grok` | `1.0.116` |
+
 ## Persistence
 
 Hermes state lives in `HERMES_HOME`. The image leaves `HERMES_HOME` unset so the entrypoint resolves it at runtime to `${APP_ROOT:-${WEB_ROOT}}/.hermes`. If neither `$APP_ROOT` nor `$WEB_ROOT` is set, the fallback is `/var/www/html/.hermes`. On DevPanel that path is on the app volume, so config, chats, skills, and `.dashboard_secret` survive container rebuilds.
@@ -146,7 +159,7 @@ Image tags come from the [`VERSION`](VERSION) file (`X.Y.Z`).
 | `develop` | `devpanel/nodejs:26-base-rc` | `devpanel/hermes:rc`, `devpanel/hermes:v${VERSION}-rc.${GITHUB_RUN_NUMBER}` |
 | `main` | `devpanel/nodejs:26-base` | `devpanel/hermes:latest`, `devpanel/hermes:v${VERSION}` |
 
-On `main`, CI refuses to publish if `devpanel/hermes:v${VERSION}` already exists on Docker Hub. Bump `VERSION` before merging a new release.
+On `main`, CI refuses to publish if `devpanel/hermes:v${VERSION}` already exists on Docker Hub. Bump `VERSION` and the pinned package `ARG`s before merging a new release.
 
 The workflow runs on push to `main` and `develop`, and on `workflow_dispatch`.
 

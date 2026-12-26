@@ -18,22 +18,32 @@ RUN curl -LsSf https://astral.sh/uv/install.sh \
       | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh \
     && uv --version
 
+ARG CODEX_VERSION=0.180.0
+ARG OPENCODE_VERSION=1.19.6
+ARG GEMINI_CLI_VERSION=0.74.1
+ARG CLAUDE_CODE_VERSION=2.1.358
+ARG GROK_CLI_VERSION=1.0.116
+ARG HERMES_VERSION=v1.1.1
+
 # AI SDKs + Codex
 RUN npm install -g \
     @anthropic-ai/sdk \
     openai \
-    @openai/codex \
+    @openai/codex@${CODEX_VERSION} \
     @google/genai \
     @ai-sdk/xai \
     ai \
     langchain
 
 # OpenCode requires --allow-scripts for its native binary setup
-RUN npm install -g --allow-scripts=opencode-ai opencode-ai@latest \
+RUN npm install -g --allow-scripts=opencode-ai opencode-ai@${OPENCODE_VERSION} \
     && opencode --version
 
 # AI coding CLIs: Gemini CLI, Claude Code, Grok CLI
-RUN npm install -g @google/gemini-cli @anthropic-ai/claude-code @xai-official/grok \
+RUN npm install -g \
+      @google/gemini-cli@${GEMINI_CLI_VERSION} \
+      @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
+      @xai-official/grok@${GROK_CLI_VERSION} \
       --allow-scripts=@anthropic-ai/claude-code,@xai-official/grok \
     && gemini --version && claude --version && grok --version \
     && rm -rf /root/.grok
@@ -41,7 +51,6 @@ RUN npm install -g @google/gemini-cli @anthropic-ai/claude-code @xai-official/gr
 ENV CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude
 
 # Hermes Agent (PyPI hermes-agent is outdated; editable install from the git tag)
-ARG HERMES_VERSION=v1.1.1
 ENV UV_PYTHON_INSTALL_DIR=/opt/hermes/python
 RUN git clone --depth 1 --branch "${HERMES_VERSION}" \
       https://github.com/NousResearch/hermes-agent.git /opt/hermes \
