@@ -114,7 +114,7 @@ Self-hosted OIDC uses `HERMES_DASHBOARD_OIDC_ISSUER` and `HERMES_DASHBOARD_OIDC_
 | `HERMES_DASHBOARD_OAUTH_CLIENT_ID` | unset | Nous Portal OAuth client id. Disables the `PASSWORD` fallback. |
 | `CLAUDE_CODE_EXECUTABLE` | `/usr/local/bin/claude` | Claude Code binary used by integrations. |
 
-The image also ships `uv`, `ripgrep`, `ffmpeg`, OpenClaw, Gemini CLI, Claude Code, Grok CLI, and the common AI SDKs.
+The image also ships `uv`, `ripgrep`, `ffmpeg`, OpenCode (`opencode`), Gemini CLI, Claude Code, Grok CLI, and the common AI SDKs.
 
 ## Persistence
 
