@@ -8,7 +8,8 @@ This repo builds and publishes the standalone DevPanel Docker image for [Nous Re
 - Do **not** install Tailscale.
 - Install OpenCode globally from `opencode-ai` (CLI binary `opencode`). Do **not** install OpenClaw.
 - Install Hermes Agent as an editable checkout in `/opt/hermes` with Python 3.14 via `uv`. PyPI `hermes-agent` is outdated; do not use it.
-- Pin the main app and primary CLI packages to exact versions via Dockerfile `ARG`s. Do **not** use floating `@latest` tags. Current pins: `HERMES_VERSION=v1.1.1`, `OPENCODE_VERSION=1.19.6`, `CLAUDE_CODE_VERSION=2.1.358`, `CODEX_VERSION=0.180.0`, `GEMINI_CLI_VERSION=0.74.1`, `GROK_CLI_VERSION=1.0.116`. Bump these `ARG`s alongside `VERSION` for every new SemVer release.
+- Pin only the main template application: `ARG HERMES_VERSION=v1.1.1`. Bump `HERMES_VERSION` alongside `VERSION` when releasing a new Hermes Agent version.
+- Keep AI CLI tools on `@latest`: `@anthropic-ai/claude-code`, `@openai/codex`, `@google/gemini-cli`, `@xai-official/grok`, and `opencode-ai`. Do not add pinned version `ARG`s for those CLIs.
 - Set `CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude`.
 - Do not hard-code `EXPOSE` in the Dockerfile. The listen port stays dynamic at runtime.
 - Keep the base `PORT=3000` if the base image already sets it. Do not add `HERMES_ENABLE` or a separate `HERMES_PORT`.

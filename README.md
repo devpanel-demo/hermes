@@ -116,18 +116,20 @@ Self-hosted OIDC uses `HERMES_DASHBOARD_OIDC_ISSUER` and `HERMES_DASHBOARD_OIDC_
 
 The image also ships `uv`, `ripgrep`, `ffmpeg`, OpenCode (`opencode`), Gemini CLI, Claude Code, Grok CLI, and the common AI SDKs.
 
-## Pinned package versions
+## Package versions
 
-Main app and primary CLI packages are pinned with Dockerfile `ARG`s so each SemVer release is reproducible. Do not use floating `@latest` tags. Bump these pins together with [`VERSION`](VERSION) when cutting a new release.
+Only the main template application is pinned. Hermes Agent is installed from git tag `ARG HERMES_VERSION=v1.1.1`. Bump `HERMES_VERSION` together with [`VERSION`](VERSION) when cutting a release that changes the Hermes Agent version.
 
-| ARG | Package | Pinned version |
-| --- | --- | --- |
-| `HERMES_VERSION` | Hermes Agent (git tag) | `v1.1.1` |
-| `OPENCODE_VERSION` | `opencode-ai` | `1.19.6` |
-| `CLAUDE_CODE_VERSION` | `@anthropic-ai/claude-code` | `2.1.358` |
-| `CODEX_VERSION` | `@openai/codex` | `0.180.0` |
-| `GEMINI_CLI_VERSION` | `@google/gemini-cli` | `0.74.1` |
-| `GROK_CLI_VERSION` | `@xai-official/grok` | `1.0.116` |
+AI CLI tools stay on `@latest`:
+
+| Package | Version |
+| --- | --- |
+| Hermes Agent | `v1.1.1` (`HERMES_VERSION`) |
+| `opencode-ai` | `@latest` |
+| `@anthropic-ai/claude-code` | `@latest` |
+| `@openai/codex` | `@latest` |
+| `@google/gemini-cli` | `@latest` |
+| `@xai-official/grok` | `@latest` |
 
 ## Persistence
 
@@ -159,7 +161,7 @@ Image tags come from the [`VERSION`](VERSION) file (`X.Y.Z`).
 | `develop` | `devpanel/nodejs:26-base-rc` | `devpanel/hermes:rc`, `devpanel/hermes:v${VERSION}-rc.${GITHUB_RUN_NUMBER}` |
 | `main` | `devpanel/nodejs:26-base` | `devpanel/hermes:latest`, `devpanel/hermes:v${VERSION}` |
 
-On `main`, CI refuses to publish if `devpanel/hermes:v${VERSION}` already exists on Docker Hub. Bump `VERSION` and the pinned package `ARG`s before merging a new release.
+On `main`, CI refuses to publish if `devpanel/hermes:v${VERSION}` already exists on Docker Hub. Bump `VERSION` before merging a new release. If the release also changes Hermes Agent, bump `HERMES_VERSION` as well.
 
 The workflow runs on push to `main` and `develop`, and on `workflow_dispatch`.
 
