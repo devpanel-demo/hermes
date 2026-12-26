@@ -146,6 +146,17 @@ Image tags come from the [`VERSION`](VERSION) file (`X.Y.Z`).
 
 On `main`, CI refuses to publish if `devpanel/hermes:v${VERSION}` already exists on Docker Hub. Bump `VERSION` before merging a new release.
 
-Required GitHub secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
-
 The workflow runs on push to `main` and `develop`, and on `workflow_dispatch`.
+
+## CI automation
+
+Required repository secrets:
+
+| Secret | Purpose |
+| --- | --- |
+| `DOCKERHUB_USERNAME` | Docker Hub login and README description sync |
+| `DOCKERHUB_TOKEN` | Docker Hub login and README description sync |
+| `ANTHROPIC_API_KEY` | Claude implement / review workflows |
+| `PAT_TOKEN` | Push branches, open PRs, and merge with `workflows` scope |
+
+The `develop` branch and labels `ai-task`, `ai-review-round-0` … `ai-review-round-5`, `needs-human-review`, and `release` power the automated implement → review → promote workflow. See [`CLAUDE.md`](CLAUDE.md) for the agent conventions.
