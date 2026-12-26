@@ -13,7 +13,8 @@ This repo builds and publishes the standalone DevPanel Docker image for [Nous Re
 - Default runtime: Hermes Gateway + Web UI is the foreground main process on `0.0.0.0:${PORT:-3000}` when `DP_APP_CMD` is unset.
 - If DevPanel `PASSWORD` is set and no Basic Auth / Nous OAuth / OIDC credentials are already configured, fall back to Basic Auth (`admin` / `$PASSWORD`) so the Web UI can bind `0.0.0.0`.
 - `DP_APP_CMD` is an optional override only. Preserve the custom package installer hook and the `code-server` block.
-- Persist Hermes state in `HERMES_HOME=/var/www/html/.hermes`.
+- Do not hard-code `/var/www/html`. DevPanel may set `$APP_ROOT` or `$WEB_ROOT` to another mount path.
+- Leave `HERMES_HOME` unset in the image. At runtime it defaults to `${APP_ROOT:-${WEB_ROOT}}/.hermes`, falling back to `/var/www/html/.hermes` only if neither `$APP_ROOT` nor `$WEB_ROOT` is set.
 
 ## Versioning and publish
 

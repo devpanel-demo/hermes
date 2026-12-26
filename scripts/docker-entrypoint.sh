@@ -2,8 +2,10 @@
 # Turn on bash's job control
 set -m
 
+DATA_ROOT="${APP_ROOT:-${WEB_ROOT:-/var/www/html}}"
+
 # --- Custom packages ---
-[ -f "$APP_ROOT/.devpanel/custom_package_installer.sh" ] && /bin/bash "$APP_ROOT/.devpanel/custom_package_installer.sh" >> /tmp/custom_package_installer.log
+[ -f "${APP_ROOT:-$DATA_ROOT}/.devpanel/custom_package_installer.sh" ] && /bin/bash "${APP_ROOT:-$DATA_ROOT}/.devpanel/custom_package_installer.sh" >> /tmp/custom_package_installer.log
 
 # --- code-server ---
 if [[ "$CODES_ENABLE" == "yes" ]]; then
@@ -17,13 +19,13 @@ fi
 # --- Optional DP_APP_CMD override ---
 if [ -n "$DP_APP_CMD" ]; then
   echo "🚀 Running: $DP_APP_CMD"
-  cd "${WEB_ROOT:-${APP_ROOT:-/var/www/html}}"
+  cd "${WEB_ROOT:-$DATA_ROOT}"
   eval "$DP_APP_CMD"
   exit $?
 fi
 
 # --- Default: Hermes Gateway + Web UI as the foreground main process ---
-export HERMES_HOME="${HERMES_HOME:-/var/www/html/.hermes}"
+export HERMES_HOME="${HERMES_HOME:-$DATA_ROOT/.hermes}"
 mkdir -p "$HERMES_HOME"
 
 hermes config set webapp.enabled true

@@ -63,7 +63,6 @@ RUN git clone --depth 1 --branch "${HERMES_VERSION}" \
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    HERMES_HOME=/var/www/html/.hermes \
     ANTHROPIC_API_KEY="" \
     OPENAI_API_KEY="" \
     GEMINI_API_KEY="" \

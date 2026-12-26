@@ -97,7 +97,7 @@ Self-hosted OIDC uses `HERMES_DASHBOARD_OIDC_ISSUER` and `HERMES_DASHBOARD_OIDC_
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3000` | Hermes Gateway + Web UI listen port. Do not override in the image. |
-| `HERMES_HOME` | `/var/www/html/.hermes` | Persistent Hermes config, sessions, memory, and Web UI auth state. |
+| `HERMES_HOME` | `${APP_ROOT:-${WEB_ROOT}}/.hermes` | Persistent Hermes config, sessions, memory, and Web UI auth state. Falls back to `/var/www/html/.hermes` only if neither `$APP_ROOT` nor `$WEB_ROOT` is set. |
 | `DP_HOSTNAME` | unset | When set, `webapp.public_url` becomes `https://$DP_HOSTNAME`. |
 | `DP_APP_CMD` | unset | Optional override. When set, replaces the default Hermes process. |
 | `PASSWORD` | unset | DevPanel app password. Used as Basic Auth when no other Web UI auth is configured. |
@@ -118,7 +118,7 @@ The image also ships `uv`, `ripgrep`, `ffmpeg`, OpenCode (`opencode`), Gemini CL
 
 ## Persistence
 
-Hermes state lives in `HERMES_HOME` (`/var/www/html/.hermes` by default). On DevPanel that path is on the app volume, so config, chats, skills, and `.dashboard_secret` survive container rebuilds.
+Hermes state lives in `HERMES_HOME`. The image leaves `HERMES_HOME` unset so the entrypoint resolves it at runtime to `${APP_ROOT:-${WEB_ROOT}}/.hermes`. If neither `$APP_ROOT` nor `$WEB_ROOT` is set, the fallback is `/var/www/html/.hermes`. On DevPanel that path is on the app volume, so config, chats, skills, and `.dashboard_secret` survive container rebuilds.
 
 Do not store long-lived state under `/opt/hermes`; that tree is the installed application.
 
@@ -129,7 +129,8 @@ docker build -t devpanel/hermes:dev .
 docker run --rm -p 3000:3000 -p 8080:8080 \
   -e PASSWORD=changeme \
   -e OPENAI_API_KEY="$OPENAI_API_KEY" \
-  -v "$PWD/.hermes-data:/var/www/html/.hermes" \
+  -e APP_ROOT=/data \
+  -v "$PWD/.hermes-data:/data/.hermes" \
   devpanel/hermes:dev
 ```
 
