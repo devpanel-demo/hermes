@@ -10,16 +10,17 @@ The image extends `devpanel/nodejs:26-base` (Debian Bookworm, Node 26, user `www
 
 1. Create a Node.js app (or custom Docker app) that uses `devpanel/hermes:latest`.
 2. Leave **App command** / `DP_APP_CMD` empty so the default entrypoint starts Hermes.
-3. Set at least one model provider key (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, or Nous Portal).
+3. On DevPanel quickstart with the SaaS AI key enabled, `DP_AI_VIRTUAL_KEY` and `DP_AI_BASE_URL` are injected automatically. Otherwise set at least one model provider key (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, or Nous Portal).
 4. Keep DevPanel's built-in `PASSWORD` set. The entrypoint uses it as Web UI Basic Auth so the gateway can bind `0.0.0.0`.
 5. Open the app URL. DevPanel terminates HTTPS in front of the container `$PORT` (default `3000`).
 
 On boot the entrypoint:
 
-1. Runs `.devpanel/custom_package_installer.sh` when that file exists.
-2. Starts code-server when `CODES_ENABLE=yes`.
-3. If `DP_APP_CMD` is set, `cd`s to `$WEB_ROOT` and runs that command instead of Hermes.
-4. Otherwise creates `$HERMES_HOME`, enables the Web UI, sets `webapp.public_url` from `DP_HOSTNAME`, applies Basic Auth when needed, and `exec`s:
+1. Maps LiteLLM defaults from `DP_AI_VIRTUAL_KEY` and `DP_AI_BASE_URL` when BYOK credentials are not already set.
+2. Runs `.devpanel/custom_package_installer.sh` when that file exists.
+3. Starts code-server when `CODES_ENABLE=yes`.
+4. If `DP_APP_CMD` is set, `cd`s to `$WEB_ROOT` and runs that command instead of Hermes.
+5. Otherwise creates `$HERMES_HOME`, enables the Web UI, sets `webapp.public_url` from `DP_HOSTNAME`, applies Basic Auth when needed, and `exec`s:
 
 ```bash
 hermes gateway run --listen "0.0.0.0:${PORT:-3000}"
@@ -92,6 +93,29 @@ For declarative deploys you can inject `HERMES_DASHBOARD_OAUTH_CLIENT_ID` instea
 
 Self-hosted OIDC uses `HERMES_DASHBOARD_OIDC_ISSUER` and `HERMES_DASHBOARD_OIDC_CLIENT_ID` (and optionally `HERMES_DASHBOARD_OIDC_CLIENT_SECRET`).
 
+## LiteLLM default and BYOK
+
+When DevPanel enables the SaaS AI key, it injects a LiteLLM virtual key and proxy URL:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DP_AI_VIRTUAL_KEY` | unset | LiteLLM virtual API key. |
+| `DP_AI_BASE_URL` | unset | LiteLLM proxy base URL, for example `https://ai.drupalforge.org` (no trailing slash required). |
+| `DP_AI_USE_LITELLM` | enabled | Set to `false`, `0`, or `no` (any case) to disable LiteLLM mapping. |
+
+LiteLLM mapping runs only when `DP_AI_USE_LITELLM` is not disabled **and** both `DP_AI_VIRTUAL_KEY` and `DP_AI_BASE_URL` are non-empty. Trailing slashes on `DP_AI_BASE_URL` are stripped.
+
+Bring Your Own Key (BYOK) always wins:
+
+- If `OPENAI_API_KEY` is already set, `OPENAI_API_KEY` and `OPENAI_BASE_URL` stay unchanged. Otherwise the entrypoint exports `OPENAI_API_KEY=$DP_AI_VIRTUAL_KEY` and `OPENAI_BASE_URL=$DP_AI_BASE_URL/v1` for Hermes Gateway, the OpenAI SDK, and Codex.
+- If `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is already set, Anthropic variables stay unchanged. Otherwise the entrypoint exports `ANTHROPIC_AUTH_TOKEN=$DP_AI_VIRTUAL_KEY` and `ANTHROPIC_BASE_URL=$DP_AI_BASE_URL` for Claude Code. LiteLLM mode does **not** set `ANTHROPIC_API_KEY`.
+- `LANGCHAIN_API_KEY` is never written; that variable is for LangSmith tracing.
+- Provider keys, OAuth logins, and an explicit `model.provider` already stored under `$HERMES_HOME` are left untouched on restart.
+
+Hermes Gateway `v1.1.1` auto-detects the `openai-api` provider from `OPENAI_API_KEY` and sends traffic to `OPENAI_BASE_URL`, so the LiteLLM OpenAI-compatible `/v1` endpoint is enough for Gateway + Web UI. No extra Hermes env var is required. Web UI Basic Auth from `PASSWORD` is independent of this mapping.
+
+To switch from the SaaS LiteLLM default to your own keys, set the provider variables you want (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and so on) in the DevPanel app environment, or save them with `hermes model` / `$HERMES_HOME/.env`. You can also set `DP_AI_USE_LITELLM=false` to ignore the injected LiteLLM secrets.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -102,11 +126,17 @@ Self-hosted OIDC uses `HERMES_DASHBOARD_OIDC_ISSUER` and `HERMES_DASHBOARD_OIDC_
 | `DP_APP_CMD` | unset | Optional override. When set, replaces the default Hermes process. |
 | `PASSWORD` | unset | DevPanel app password. Used as Basic Auth when no other Web UI auth is configured. |
 | `CODES_ENABLE` | `yes` | Start code-server on `CODES_PORT` (`8080`). |
-| `ANTHROPIC_API_KEY` | empty | Anthropic / Claude. |
-| `OPENAI_API_KEY` | empty | OpenAI. |
+| `DP_AI_VIRTUAL_KEY` | unset | LiteLLM virtual API key injected by DevPanel when the SaaS AI key is enabled. |
+| `DP_AI_BASE_URL` | unset | LiteLLM proxy base URL. Trailing slashes are stripped at boot. |
+| `DP_AI_USE_LITELLM` | enabled | Set `false`, `0`, or `no` to disable LiteLLM fallback. |
+| `ANTHROPIC_API_KEY` | empty | Anthropic / Claude. When set, LiteLLM does not override Anthropic variables. |
+| `ANTHROPIC_AUTH_TOKEN` | unset | Bearer token for Anthropic-compatible proxies. LiteLLM sets this only when Anthropic BYOK is empty. |
+| `ANTHROPIC_BASE_URL` | unset | Anthropic-compatible API root. LiteLLM sets this to `DP_AI_BASE_URL` when Anthropic BYOK is empty. |
+| `OPENAI_API_KEY` | empty | OpenAI. When set, LiteLLM does not override OpenAI variables. |
+| `OPENAI_BASE_URL` | unset | OpenAI-compatible API root. LiteLLM sets this to `$DP_AI_BASE_URL/v1` when OpenAI BYOK is empty. |
 | `GEMINI_API_KEY` | empty | Google Gemini. |
 | `XAI_API_KEY` | empty | xAI Grok. |
-| `LANGCHAIN_API_KEY` | empty | LangChain / LangSmith. |
+| `LANGCHAIN_API_KEY` | empty | LangChain / LangSmith tracing. Not used for LiteLLM. |
 | `HERMES_DASHBOARD_BASIC_AUTH_USERNAME` | unset | Explicit Basic Auth username. |
 | `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD` | unset | Explicit Basic Auth password. |
 | `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH` | unset | Explicit Basic Auth password hash. |
@@ -145,6 +175,19 @@ docker run --rm -p 3000:3000 -p 8080:8080 \
   -e PORT=3000 \
   -e PASSWORD=changeme \
   -e OPENAI_API_KEY="$OPENAI_API_KEY" \
+  -e APP_ROOT=/data \
+  -v "$PWD/.hermes-data:/data/.hermes" \
+  devpanel/hermes:dev
+```
+
+To try the LiteLLM default instead of a personal key:
+
+```bash
+docker run --rm -p 3000:3000 -p 8080:8080 \
+  -e PORT=3000 \
+  -e PASSWORD=changeme \
+  -e DP_AI_VIRTUAL_KEY="$DP_AI_VIRTUAL_KEY" \
+  -e DP_AI_BASE_URL="https://ai.drupalforge.org" \
   -e APP_ROOT=/data \
   -v "$PWD/.hermes-data:/data/.hermes" \
   devpanel/hermes:dev
