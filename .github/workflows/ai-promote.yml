@@ -64,6 +64,8 @@ jobs:
             CHANGELOG=$(git log --oneline -20 --no-merges)
           fi
 
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+
           gh pr create \
             --base main \
             --head develop \
@@ -74,7 +76,13 @@ jobs:
 
           ---
           All CI checks passed on \`develop\`.
-          Requires manual review and approval before merge." \
+          Requires manual review and approval before merge.
+
+          ## Pre-merge checklist
+
+          - [ ] \`VERSION\` file is bumped to the correct SemVer value (currently \`${VERSION}\`).
+          - [ ] \`devpanel/hermes:v${VERSION}\` does **not** already exist on Docker Hub (the \`Version check\` PR status check confirms this).
+          - [ ] Dockerfile \`ARG HERMES_VERSION\` matches the Hermes Agent release being shipped (if applicable)." \
             --label "release" \
             || echo "PR already exists or no changes to promote."
         env:
