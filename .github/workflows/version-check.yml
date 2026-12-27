@@ -1,0 +1,43 @@
+name: Version check (PR → main)
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  version-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Read and validate VERSION
+        id: version
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERSION must be SemVer X.Y.Z, got: '${VERSION}'"
+            echo "Bump the VERSION file to a valid SemVer string before merging."
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "VERSION=${VERSION}"
+
+      - name: Check Docker Hub tag availability
+        run: |
+          VERSION="${{ steps.version.outputs.VERSION }}"
+          TAG="v${VERSION}"
+          STATUS="$(curl -sS -o /tmp/dockerhub-tag.json -w '%{http_code}' \
+            "https://hub.docker.com/v2/repositories/devpanel/hermes/tags/${TAG}/")"
+          if [[ "$STATUS" == "200" ]]; then
+            echo "::error::devpanel/hermes:${TAG} already exists on Docker Hub."
+            echo "Bump the VERSION file before merging to main."
+            exit 1
+          fi
+          if [[ "$STATUS" != "404" ]]; then
+            echo "::error::Unexpected Docker Hub response while checking ${TAG}: HTTP ${STATUS}"
+            cat /tmp/dockerhub-tag.json || true
+            exit 1
+          fi
+          echo "devpanel/hermes:${TAG} is available. Safe to merge."
